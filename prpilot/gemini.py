@@ -73,6 +73,7 @@ def analyze(api_key: str, model: str, pull: dict, files: list[dict]) -> Analysis
             response = client.models.generate_content(model=model, contents=prompt, config=config)
             return parse_analysis(response.text or "")
         except ValueError:
+            # Do not retry deterministic model/validation errors
             raise
         except Exception:
             if attempt == 2:
