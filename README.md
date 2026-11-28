@@ -1,6 +1,6 @@
 # PRPilot
 
-PRPilot is a serverless, AI-assisted GitHub pull-request review agent. It runs in GitHub Actions, reads pull-request metadata and changed-file patches through the GitHub REST API, asks Google Gemini for structured findings, validates every proposed location against the fetched patch, then posts one GitHub review with inline comments and a concise summary.
+PR_Pilot is a serverless, AI-assisted GitHub pull-request review agent. It runs in GitHub Actions, reads pull-request metadata and changed-file patches through the GitHub REST API, asks Google Gemini for structured findings, validates every proposed location against the fetched patch, then posts one GitHub review with inline comments and a concise summary.
 
 It does **not** check out, build, or execute pull-request code in the review workflow. It never merges a PR or applies source-code edits. AI advice remains subject to human review.
 
