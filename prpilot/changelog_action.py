@@ -4,8 +4,9 @@ import json
 import logging
 from pathlib import Path
 
-from .changelog import append_draft
+from .changelog import append_draft, classify
 from .config import Settings
+from .dashboard_client import send_changelog_to_dashboard
 from .github import GitHubClient
 
 
@@ -19,6 +20,8 @@ def run() -> int:
     client = GitHubClient(settings.token, settings.repository, settings.api_url)
     labels = client.issue_labels(int(pull["number"]))
     append_draft(client, pull, labels)
+    group = classify(labels, str(pull.get("title", "")))
+    send_changelog_to_dashboard(None, pull, labels, group)
     logging.info("draft changelog entry created")
     return 0
 

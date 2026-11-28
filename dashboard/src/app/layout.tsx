@@ -2,9 +2,9 @@ import type { Metadata } from "next";
 import "./output.css";
 
 export const metadata: Metadata = {
-  title: "PR Pilot — Automated Pull Request Reviewer",
+  title: "PRPilot — AI Pull Request Code Review & Telemetry",
   description:
-    "Enterprise-grade code review dashboard with automated bug detection, inline patch diffs, and architectural telemetry.",
+    "Live GitHub Pull Request review dashboard powered by Gemini 3.8 Flash, line-validated diff suggestions, audit timestamps, and ecosystem flashcards.",
 };
 
 export default function RootLayout({

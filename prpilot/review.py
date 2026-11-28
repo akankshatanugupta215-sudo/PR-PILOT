@@ -6,6 +6,7 @@ import logging
 from pathlib import Path
 
 from .config import Settings
+from .dashboard_client import send_to_dashboard
 from .diff import file_name_groups, validate_findings
 from .gemini import analyze
 from .github import GitHubClient, GitHubError
@@ -85,6 +86,13 @@ def run() -> int:
     approved = [label for label in intended if label in {"bug", "enhancement", "documentation", "tests", "security"} and label in available and label not in existing]
     if approved:
         client.add_labels(number, approved)
+    send_to_dashboard(
+        None,
+        pull,
+        analysis,
+        files=files,
+        labels=sorted(existing | set(approved)),
+    )
     LOG.info("posted %s validated inline comment(s); withheld %s", len(comments), len(rejected))
     return 0
 

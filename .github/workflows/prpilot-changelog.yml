@@ -28,4 +28,6 @@ jobs:
       - name: Create a human-approved changelog draft
         env:
           GITHUB_TOKEN: ${{ github.token }}
+          PRPILOT_DASHBOARD_URL: ${{ vars.PRPILOT_DASHBOARD_URL }}
+          PRPILOT_API_TOKEN: ${{ secrets.PRPILOT_API_TOKEN }}
         run: python -m prpilot.changelog_action

@@ -1,9 +1,13 @@
 import { NextResponse } from "next/server";
-import { MOCK_PULL_REQUESTS } from "@/lib/mock-data";
+import { clearStore, getDashboardData } from "@/lib/store";
 
 export async function GET() {
-  return NextResponse.json({
-    total: MOCK_PULL_REQUESTS.length,
-    pullRequests: MOCK_PULL_REQUESTS,
-  });
+  const data = await getDashboardData();
+  return NextResponse.json(data);
+}
+
+export async function DELETE() {
+  await clearStore();
+  const data = await getDashboardData();
+  return NextResponse.json({ success: true, ...data });
 }

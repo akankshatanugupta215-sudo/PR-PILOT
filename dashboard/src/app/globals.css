@@ -1,115 +1,85 @@
-@import url("https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap");
+@import url("https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap");
 @import "tailwindcss";
 
 :root {
-  /* ── 1. Deepened Base Canvas with Cool Slate Tint ── */
-  --canvas:         #ebf0f7;
-  --sidebar-bg:     #e0e7f1;
-  --surface-0:      #ffffff;
-  --surface-1:      #dfe6f1;
-  --surface-2:      #d2dce9;
-  --glass-nav:      rgba(235, 240, 247, 0.84);
+  --canvas: #f5f5f2;
+  --surface-0: #ffffff;
+  --surface-1: #efefe9;
+  --surface-2: #e5e5de;
 
-  /* ── 2. Crisp 1px Semi-Transparent Structural Slate Borders ── */
-  --border-ghost:   rgba(15, 23, 42, 0.08);
-  --border-default: rgba(15, 23, 42, 0.12);
-  --border-strong:  rgba(15, 23, 42, 0.22);
+  --border-ghost: rgba(17, 17, 17, 0.08);
+  --border-default: rgba(17, 17, 17, 0.13);
+  --border-strong: rgba(17, 17, 17, 0.28);
 
-  /* ── 3. High-Contrast Editorial Ink ── */
-  --text-primary:   #0f172a;
-  --text-secondary: #475569;
-  --text-muted:     #64748b;
-  --text-code:      #0f172a;
+  --text-primary: #111111;
+  --text-secondary: #4a4a46;
+  --text-muted: #767670;
+  --text-code: #111111;
 
-  /* ── 4. Sophisticated Primary Accent: Deep Indigo / Royal Cobalt ── */
-  --accent:         #4f46e5; /* Deep Indigo — authoritative, modern, refined */
-  --accent-hover:   #4338ca; /* Rich darker indigo for hover */
-  --accent-muted:   #eef2ff; /* Pale indigo tint */
-  --accent-border:  #c7d2fe; /* Soft indigo border */
-  --accent-contrast:#ffffff; /* Text on primary button */
+  /* Magnolia + Deepgram Editorial Accents */
+  --ink: #111111;
+  --lime: #d4ff2b;
+  --lime-ink: #111111;
+  --mint: #b9f5c9;
+  --mint-ink: #0a4b25;
+  --yellow: #f6ea9c;
+  --yellow-ink: #5c4800;
+  --lavender: #c3b9ff;
+  --lavender-ink: #271b6b;
+  --peach: #ffd8c2;
+  --peach-ink: #6e2b09;
 
-  /* ── 5. Premium "Soft Tint + Dark Ink" Semantic Colors ── */
-  /* Danger / Bugs: Soft rose (#FFE4E6) + Rich crimson ink (#9F1239) */
-  --danger:         #9f1239;
-  --danger-bg:      #ffe4e6;
-  --danger-border:  #fecdd3;
+  --danger: #a8102d;
+  --danger-bg: #ffe5e9;
+  --danger-border: #fec5ce;
 
-  /* Success / Resolved: Soft mint (#D1FAE5) + Deep forest green ink (#065F46) */
-  --success:        #065f46;
-  --success-bg:     #d1fae5;
-  --success-border: #a7f3d0;
+  --success: #0a5c36;
+  --success-bg: #d9fbe6;
+  --success-border: #a6f4c5;
 
-  /* Warning: Soft amber (#FEF3C7) + Deep bronze ink (#92400E) */
-  --warning:        #92400e;
-  --warning-bg:     #fef3c7;
+  --warning: #8a4b00;
+  --warning-bg: #fff3c4;
   --warning-border: #fde68a;
 
-  /* Info / Open: Soft powder blue (#E0F2FE) + Deep navy ink (#0369A1) */
-  --info:           #0369a1;
-  --info-bg:        #e0f2fe;
-  --info-border:    #bae6fd;
+  --info: #124a8c;
+  --info-bg: #e1effe;
+  --info-border: #bae0fd;
 
-  /* Merged / Purple: Soft lavender (#EDE9FE) + Deep amethyst ink (#5B21B6) */
-  --purple:         #5b21b6;
-  --purple-bg:      #ede9fe;
-  --purple-border:  #ddd6fe;
-
-  /* ── Typography Scale & Rhythms ── */
-  --font-display: 'Newsreader', Garamond, 'Times New Roman', serif;
-  --font-body:    'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
-  --font-mono:    'JetBrains Mono', 'Fira Code', monospace;
-
-  --text-xs:   0.6875rem;
-  --text-sm:   0.8125rem;
-  --text-base: 0.9375rem;
-  --text-lg:   1.125rem;
-  --text-xl:   1.375rem;
-  --text-2xl:  1.75rem;
-  --text-3xl:  2.25rem;
-
-  --radius-sm: 4px;
-  --radius-md: 8px;
-  --radius-lg: 12px;
-  --radius-full: 9999px;
-
-  /* ── 3D Machined Top Bevel + Ambient Shadow ── */
-  --shadow-card: inset 0 1px 0 rgba(255, 255, 255, 0.95), 0 1px 3px rgba(15, 23, 42, 0.05), 0 4px 12px -2px rgba(15, 23, 42, 0.03);
-  --shadow-card-hover: inset 0 1px 0 rgba(255, 255, 255, 1), 0 2px 6px rgba(15, 23, 42, 0.06), 0 8px 20px -3px rgba(15, 23, 42, 0.07);
+  --font-display: "Space Grotesk", "Plus Jakarta Sans", sans-serif;
+  --font-body: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-mono: "JetBrains Mono", monospace;
 }
 
-*, *::before, *::after {
+*,
+*::before,
+*::after {
   box-sizing: border-box;
 }
 
-html {
-  background-color: var(--canvas);
-  color: var(--text-primary);
-}
-
+html,
 body {
   background-color: var(--canvas);
   color: var(--text-primary);
   font-family: var(--font-body);
-  font-size: var(--text-base);
-  line-height: 1.68;
-  letter-spacing: -0.01em;
   -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
-  position: relative;
   overflow-x: hidden;
 }
 
-/* ── Minimalist Slate Scrollbar ── */
-::-webkit-scrollbar { width: 5px; height: 5px; }
-::-webkit-scrollbar-track { background: var(--canvas); }
-::-webkit-scrollbar-thumb { background: rgba(15, 23, 42, 0.16); border-radius: var(--radius-full); }
-::-webkit-scrollbar-thumb:hover { background: rgba(15, 23, 42, 0.28); }
+.font-display {
+  font-family: var(--font-display);
+}
+.font-mono {
+  font-family: var(--font-mono);
+}
 
-.font-display { font-family: var(--font-display); }
-.font-body    { font-family: var(--font-body); }
-.font-mono    { font-family: var(--font-mono); }
-
-::selection {
-  background: var(--accent-muted);
-  color: var(--accent);
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: var(--canvas);
+}
+::-webkit-scrollbar-thumb {
+  background: rgba(17, 17, 17, 0.18);
+  border-radius: 9999px;
 }

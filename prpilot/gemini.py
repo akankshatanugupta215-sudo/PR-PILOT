@@ -16,6 +16,7 @@ REVIEW_SCHEMA: dict[str, Any] = {
             "category": {"type": "string", "enum": ["bug", "security", "style", "documentation", "tests", "enhancement"]},
             "filename": {"type": "string"}, "line": {"type": "integer"},
             "explanation": {"type": "string"}, "suggested_fix": {"type": "string"},
+            "impact": {"type": "string"}, "rule_id": {"type": "string"},
             "confidence": {"type": "number"}, "heuristic": {"type": "boolean"},
         }, "required": ["severity", "category", "filename", "line", "explanation", "suggested_fix", "confidence", "heuristic"]}},
     }, "required": ["summary", "findings"],

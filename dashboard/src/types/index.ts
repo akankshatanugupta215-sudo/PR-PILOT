@@ -19,6 +19,8 @@ export interface Finding {
   category: FindingCategory;
   explanation: string;
   suggestedFix: string;
+  impact?: string;
+  ruleId?: string;
   codeSnippet?: {
     original: string;
     suggested: string;
@@ -27,6 +29,16 @@ export interface Finding {
   heuristic: boolean;
   assignedLabels: string[];
   createdAt: string;
+}
+
+export interface PullRequestFile {
+  filename: string;
+  additions: number;
+  deletions: number;
+  status: "modified" | "added" | "deleted" | "renamed";
+  patch?: string;
+  hasBugs: boolean;
+  bugLineNumbers: number[];
 }
 
 export interface PullRequest {
@@ -46,15 +58,9 @@ export interface PullRequest {
   findings: Finding[];
   summary: string;
   testWarning?: string | null;
-  filesChanged: {
-    filename: string;
-    additions: number;
-    deletions: number;
-    status: "modified" | "added" | "deleted";
-    patch?: string;
-    hasBugs: boolean;
-    bugLineNumbers: number[];
-  }[];
+  docsWarning?: string | null;
+  htmlUrl?: string;
+  filesChanged: PullRequestFile[];
   createdAt: string;
   analyzedAt: string;
 }
@@ -65,7 +71,13 @@ export interface ChangelogRecord {
   title: string;
   author: string;
   group: "Features" | "Fixes" | "Maintenance";
-  actionType: "PR_ANALYZED" | "INLINE_COMMENT_POSTED" | "LABELS_APPLIED" | "CHANGELOG_DRAFTED" | "BUG_DETECTED";
+  actionType:
+    | "PR_ANALYZED"
+    | "INLINE_COMMENT_POSTED"
+    | "LABELS_APPLIED"
+    | "CHANGELOG_DRAFTED"
+    | "BUG_DETECTED"
+    | "GITHUB_SYNCED";
   description: string;
   timestamp: string; // Exact ISO Date and Time
   details?: {
@@ -94,4 +106,18 @@ export interface LabelCategory {
   name: string;
   description: string;
   count: number;
+}
+
+export interface RepoConfig {
+  repository: string;
+  savedRepositories: string[];
+  lastSyncedAt: string | null;
+}
+
+export interface DashboardData {
+  pullRequests: PullRequest[];
+  changelogRecords: ChangelogRecord[];
+  improvements: FutureImprovement[];
+  labelCategories: LabelCategory[];
+  repoConfig: RepoConfig;
 }

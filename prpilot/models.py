@@ -18,6 +18,8 @@ class Finding:
     category: str = "bug"
     confidence: float = 0.0
     heuristic: bool = False
+    impact: str = ""
+    rule_id: str = ""
 
     @classmethod
     def from_dict(cls, value: dict[str, Any]) -> "Finding":
@@ -41,7 +43,18 @@ class Finding:
             raise ValueError("finding needs a positive line, explanation, and suggested_fix")
         if not 0 <= confidence <= 1:
             raise ValueError("confidence must be between 0 and 1")
-        return cls(severity, filename, line, explanation, fix, category, confidence, bool(value.get("heuristic", False)))
+        return cls(
+            severity,
+            filename,
+            line,
+            explanation,
+            fix,
+            category,
+            confidence,
+            bool(value.get("heuristic", False)),
+            str(value.get("impact", "")).strip(),
+            str(value.get("rule_id", "")).strip(),
+        )
 
 
 @dataclass

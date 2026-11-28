@@ -2,14 +2,18 @@
 
 import React, { useState } from "react";
 import { Finding } from "@/types";
-import { Check, Copy, Terminal } from "lucide-react";
+import { Check, Copy, Send, Sparkles, Terminal } from "lucide-react";
+import { FormattedText } from "@/components/ui/FormattedText";
 
 interface InlineCommentCardProps {
   finding: Finding;
+  prNumber?: number;
 }
 
-export function InlineCommentCard({ finding }: InlineCommentCardProps) {
+export function InlineCommentCard({ finding, prNumber }: InlineCommentCardProps) {
   const [copied, setCopied] = useState(false);
+  const [posting, setPosting] = useState(false);
+  const [postResult, setPostResult] = useState<{ ok: boolean; text: string } | null>(null);
 
   const handleCopy = () => {
     navigator.clipboard.writeText(finding.suggestedFix);
@@ -17,164 +21,192 @@ export function InlineCommentCard({ finding }: InlineCommentCardProps) {
     setTimeout(() => setCopied(false), 2000);
   };
 
-  const getSeverityStyle = (severity: string): React.CSSProperties => {
-    const base: React.CSSProperties = {
-      fontFamily: "var(--font-mono)",
-      fontSize: "10px",
-      textTransform: "uppercase",
-      fontWeight: 500,
-      padding: "1px 6px",
-      borderRadius: "var(--radius-sm)",
-      border: "1px solid",
-    };
-    switch (severity) {
-      case "critical":
-      case "high":
-        return { ...base, background: "var(--danger-bg)", color: "var(--danger)", borderColor: "var(--danger-border)" };
-      case "medium":
-        return { ...base, background: "var(--warning-bg)", color: "var(--warning)", borderColor: "var(--warning-border)" };
-      case "low":
-        return { ...base, background: "var(--info-bg)", color: "var(--info)", borderColor: "var(--info-border)" };
-      default:
-        return { ...base, background: "var(--surface-1)", color: "var(--text-muted)", borderColor: "var(--border-default)" };
+  const handlePostToGitHub = async () => {
+    if (!prNumber) return;
+    setPosting(true);
+    setPostResult(null);
+    try {
+      const res = await fetch("/api/github/action", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          action: "post_suggestion",
+          prNumber,
+          filename: finding.filename,
+          line: finding.line,
+          suggestedFix: finding.suggestedFix,
+          explanation: finding.explanation,
+        }),
+      });
+      const json = await res.json();
+      if (!res.ok) {
+        setPostResult({ ok: false, text: json.error || "Failed to post suggestion" });
+      } else {
+        setPostResult({ ok: true, text: "Posted suggestion to GitHub PR!" });
+      }
+    } catch (err: unknown) {
+      setPostResult({
+        ok: false,
+        text: err instanceof Error ? err.message : "Network error",
+      });
+    } finally {
+      setPosting(false);
     }
   };
 
+  const severityColors: Record<string, { bg: string; color: string }> = {
+    critical: { bg: "var(--danger-bg)", color: "var(--danger)" },
+    high: { bg: "var(--danger-bg)", color: "var(--danger)" },
+    medium: { bg: "var(--warning-bg)", color: "var(--warning)" },
+    low: { bg: "var(--info-bg)", color: "var(--info)" },
+    info: { bg: "var(--surface-1)", color: "var(--text-secondary)" },
+  };
+  const sev = severityColors[finding.severity] || severityColors.info;
+
   return (
     <div
-      className="overflow-hidden my-3"
-      style={{
-        background: "var(--canvas)",
-        border: "1px solid var(--border-default)",
-        borderRadius: "var(--radius-md)",
-      }}
+      className="rounded-2xl border overflow-hidden my-3"
+      style={{ background: "var(--surface-0)", borderColor: "var(--border-default)" }}
     >
-      {/* Header */}
+      {/* Header with comfortable badge padding */}
       <div
-        className="px-3.5 py-2 flex flex-wrap items-center justify-between gap-2 text-xs"
-        style={{ background: "var(--surface-0)", borderBottom: "1px solid var(--border-default)" }}
+        className="px-5 py-3 flex flex-wrap items-center justify-between gap-3 border-b text-xs"
+        style={{ background: "var(--canvas)", borderColor: "var(--border-ghost)" }}
       >
-        <div className="flex items-center gap-2" style={{ fontFamily: "var(--font-mono)" }}>
-          <span className="font-medium" style={{ color: "var(--text-primary)" }}>
-            PRPilot Reviewer
-          </span>
-          <span style={{ color: "var(--border-strong)" }}>·</span>
+        <div className="flex items-center gap-2.5 font-mono">
+          <span className="w-2.5 h-2.5 rounded-full" style={{ background: sev.color }} />
+          <span className="font-semibold">PRPilot Reviewer</span>
+          <span style={{ color: "var(--text-muted)" }}>·</span>
           <span style={{ color: "var(--text-secondary)" }}>
-            {finding.filename}:<strong style={{ color: "var(--text-primary)" }}>L{finding.line}</strong>
+            {finding.filename}:<strong>L{finding.line}</strong>
           </span>
         </div>
 
-        <div className="flex items-center gap-1.5" style={{ fontFamily: "var(--font-mono)" }}>
-          <span style={getSeverityStyle(finding.severity)}>{finding.severity}</span>
+        <div className="flex flex-wrap items-center gap-2 font-mono">
           <span
-            className="text-[10px] px-1.5 py-0.5"
-            style={{
-              borderRadius: "var(--radius-sm)",
-              background: "var(--surface-2)",
-              color: "var(--text-secondary)",
-              border: "1px solid var(--border-default)",
-            }}
+            className="text-[11px] uppercase font-bold px-2.5 py-1 rounded-md"
+            style={{ background: sev.bg, color: sev.color }}
+          >
+            {finding.severity}
+          </span>
+          <span
+            className="text-[11px] px-2.5 py-1 rounded-md border"
+            style={{ borderColor: "var(--border-default)", background: "var(--surface-0)" }}
           >
             {finding.category}
           </span>
-          <span className="text-[10px]" style={{ color: "var(--text-muted)" }}>
-            {(finding.confidence * 100).toFixed(0)}% confidence
+          <span
+            className="text-[11px] px-2.5 py-1 rounded-md font-medium"
+            style={{
+              background: finding.heuristic ? "var(--warning-bg)" : "var(--mint)",
+              color: "var(--ink)",
+            }}
+          >
+            {finding.heuristic ? "Heuristic" : "Diff-Verified"}
+          </span>
+          <span className="text-[11px] px-1" style={{ color: "var(--text-muted)" }}>
+            {(finding.confidence * 100).toFixed(0)}% conf
           </span>
         </div>
       </div>
 
-      {/* Body */}
-      <div className="p-3.5 text-xs leading-relaxed space-y-2">
-        <p
-          className="whitespace-pre-line"
-          style={{ fontFamily: "var(--font-body)", color: "var(--text-secondary)" }}
-        >
-          {finding.explanation}
+      {/* Explanation & Impact */}
+      <div className="p-5 space-y-3.5">
+        <p className="text-xs sm:text-sm leading-relaxed" style={{ color: "var(--text-primary)" }}>
+          <FormattedText text={finding.explanation} />
         </p>
-        <div
-          className="text-[10px]"
-          style={{ fontFamily: "var(--font-mono)", color: "var(--text-muted)" }}
-        >
-          Validated location: RIGHT patch line {finding.line}
-        </div>
-      </div>
 
-      {/* Diff Block */}
-      <div className="p-3 pt-0">
         <div
-          className="overflow-hidden"
-          style={{ border: "1px solid var(--border-default)", borderRadius: "var(--radius-md)" }}
+          className="text-xs px-3.5 py-2.5 rounded-xl border"
+          style={{
+            background: "var(--canvas)",
+            borderColor: "var(--border-ghost)",
+            color: "var(--text-secondary)",
+          }}
         >
+          <strong className="font-mono">What happens &amp; what the fix does:</strong>{" "}
+          <FormattedText
+            text={
+              finding.impact ||
+              `Applying the suggested fix on ${finding.filename} line ${finding.line} resolves this ${finding.severity} ${finding.category} issue before merge.`
+            }
+          />
+        </div>
+
+        {/* Suggested Fix Box */}
+        <div className="rounded-xl border overflow-hidden" style={{ borderColor: "var(--border-default)" }}>
           <div
-            className="px-3 py-1.5 flex items-center justify-between text-xs"
-            style={{
-              background: "var(--surface-1)",
-              borderBottom: "1px solid var(--border-default)",
-              fontFamily: "var(--font-mono)",
-            }}
+            className="px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 border-b text-xs font-mono"
+            style={{ background: "var(--surface-1)", borderColor: "var(--border-ghost)" }}
           >
-            <span className="flex items-center gap-1.5" style={{ color: "var(--text-secondary)" }}>
-              <Terminal className="w-3 h-3" style={{ color: "var(--text-muted)" }} />
-              Proposed change
+            <span className="flex items-center gap-2 font-semibold">
+              <Sparkles className="w-3.5 h-3.5" />
+              Suggested Fix &amp; Improvement (Line {finding.line})
             </span>
-            <button
-              onClick={handleCopy}
-              className="flex items-center gap-1 text-[11px] transition-colors"
-              style={{ color: "var(--text-secondary)" }}
-            >
-              {copied ? (
-                <>
-                  <Check className="w-3 h-3" style={{ color: "var(--success)" }} />
-                  <span style={{ color: "var(--success)" }}>Copied</span>
-                </>
-              ) : (
-                <>
-                  <Copy className="w-3 h-3" />
-                  <span>Copy</span>
-                </>
+            <div className="flex items-center gap-2">
+              {prNumber && (
+                <button
+                  onClick={handlePostToGitHub}
+                  disabled={posting}
+                  className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-[11px] font-semibold border cursor-pointer disabled:opacity-60"
+                  style={{ background: "var(--surface-0)", borderColor: "var(--border-default)" }}
+                >
+                  <Send className="w-3 h-3" />
+                  <span>{posting ? "Posting..." : "Post to GitHub"}</span>
+                </button>
               )}
-            </button>
+              <button
+                onClick={handleCopy}
+                className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-[11px] font-semibold cursor-pointer transition-colors"
+                style={{
+                  background: copied ? "var(--mint)" : "var(--ink)",
+                  color: copied ? "var(--ink)" : "#ffffff",
+                }}
+              >
+                {copied ? <Check className="w-3 h-3" /> : <Copy className="w-3 h-3" />}
+                <span>{copied ? "Copied" : "Copy Fix"}</span>
+              </button>
+            </div>
           </div>
 
-          {finding.codeSnippet ? (
+          {finding.codeSnippet?.original && (
             <div
-              className="font-mono text-xs overflow-x-auto"
-              style={{ background: "var(--canvas)", fontFamily: "var(--font-mono)" }}
-            >
-              <div
-                className="px-3 py-1.5"
-                style={{
-                  background: "color-mix(in srgb, var(--danger-bg) 60%, transparent)",
-                  color: "var(--danger)",
-                  borderLeft: "3px solid var(--danger)",
-                }}
-              >
-                <pre className="whitespace-pre-wrap">{finding.codeSnippet.original}</pre>
-              </div>
-              <div
-                className="px-3 py-1.5"
-                style={{
-                  background: "color-mix(in srgb, var(--success-bg) 60%, transparent)",
-                  color: "var(--success)",
-                  borderLeft: "3px solid var(--success)",
-                }}
-              >
-                <pre className="whitespace-pre-wrap">{finding.codeSnippet.suggested}</pre>
-              </div>
-            </div>
-          ) : (
-            <div
-              className="p-3 font-mono text-xs overflow-x-auto"
+              className="px-4 py-2.5 font-mono text-xs border-b overflow-x-auto"
               style={{
-                background: "var(--canvas)",
-                color: "var(--success)",
-                borderLeft: "3px solid var(--success)",
-                fontFamily: "var(--font-mono)",
+                background: "var(--danger-bg)",
+                color: "var(--danger)",
+                borderColor: "var(--border-ghost)",
               }}
             >
-              <pre className="whitespace-pre-wrap">{finding.suggestedFix}</pre>
+              <span className="select-none mr-2 font-bold">-</span>
+              {finding.codeSnippet.original}
             </div>
           )}
+
+          <pre
+            className="px-4 py-3 font-mono text-xs overflow-x-auto whitespace-pre-wrap"
+            style={{ background: "var(--success-bg)", color: "var(--success)" }}
+          >
+            <span className="select-none mr-2 font-bold">+</span>
+            {finding.suggestedFix}
+          </pre>
+        </div>
+
+        {postResult && (
+          <div
+            className="text-xs font-mono px-3.5 py-2 rounded-xl"
+            style={{
+              background: postResult.ok ? "var(--success-bg)" : "var(--danger-bg)",
+              color: postResult.ok ? "var(--success)" : "var(--danger)",
+            }}
+          >
+            {postResult.text}
+          </div>
+        )}
+
+        <div className="flex items-center gap-1.5 text-[11px] font-mono" style={{ color: "var(--text-muted)" }}>
+          <Terminal className="w-3 h-3" />
+          <span>Anchored to validated RIGHT patch line {finding.line}</span>
         </div>
       </div>
     </div>

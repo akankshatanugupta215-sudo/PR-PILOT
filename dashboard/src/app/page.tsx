@@ -1,33 +1,92 @@
 "use client";
 
-import React, { useState } from "react";
-import { Sidebar, NavTab } from "@/components/layout/Sidebar";
-import { Navbar } from "@/components/layout/Navbar";
-import { StatsOverview } from "@/components/dashboard/StatsOverview";
-import { PRListTable } from "@/components/dashboard/PRListTable";
+import React, { useCallback, useEffect, useState } from "react";
+import { TopNav, NavTab } from "@/components/layout/TopNav";
+import { BentoOverview } from "@/components/dashboard/BentoOverview";
 import { CodeReviewDetail } from "@/components/review/CodeReviewDetail";
 import { LabelsManagement } from "@/components/issues/LabelsManagement";
 import { ChangelogTimeline } from "@/components/changelog/ChangelogTimeline";
 import { FutureImprovementsPanel } from "@/components/improvements/FutureImprovementsPanel";
-import {
-  MOCK_PULL_REQUESTS,
-  MOCK_CHANGELOG_RECORDS,
-  MOCK_FUTURE_IMPROVEMENTS,
-  MOCK_LABELS,
-} from "@/lib/mock-data";
-import { PullRequest } from "@/types";
+import { EcosystemFlashcards } from "@/components/onboarding/EcosystemFlashcards";
+import { GuidedTourModal } from "@/components/onboarding/GuidedTourModal";
+import { DashboardData, PullRequest } from "@/types";
+
+const EMPTY_DATA: DashboardData = {
+  pullRequests: [],
+  changelogRecords: [],
+  improvements: [],
+  labelCategories: [],
+  repoConfig: {
+    repository: "akankshatanugupta215-sudo/PR-PILOT",
+    savedRepositories: ["akankshatanugupta215-sudo/PR-PILOT"],
+    lastSyncedAt: null,
+  },
+};
 
 export default function DashboardPage() {
   const [activeTab, setActiveTab] = useState<NavTab>("overview");
   const [selectedPR, setSelectedPR] = useState<PullRequest | null>(null);
   const [searchQuery, setSearchQuery] = useState<string>("");
-  const [pullRequests] = useState<PullRequest[]>(MOCK_PULL_REQUESTS);
-  const changelogRecords = MOCK_CHANGELOG_RECORDS;
-  const improvements = MOCK_FUTURE_IMPROVEMENTS;
-  const labelCategories = MOCK_LABELS;
+  const [data, setData] = useState<DashboardData>(EMPTY_DATA);
+  const [loading, setLoading] = useState<boolean>(true);
+  const [syncing, setSyncing] = useState<boolean>(false);
+  const [syncError, setSyncError] = useState<string | null>(null);
+  const [tourOpen, setTourOpen] = useState<boolean>(false);
 
-  const totalBugs = pullRequests.reduce((acc, pr) => acc + pr.bugCount, 0);
-  const criticalBugs = pullRequests.reduce((acc, pr) => acc + pr.criticalCount, 0);
+  const loadData = useCallback(async () => {
+    try {
+      const res = await fetch("/api/prs", { cache: "no-store" });
+      if (res.ok) {
+        const json = (await res.json()) as DashboardData;
+        setData(json);
+      }
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    loadData();
+    const seenTour = typeof window !== "undefined" && window.localStorage.getItem("prpilot_tour_seen");
+    if (!seenTour) {
+      setTourOpen(true);
+      if (typeof window !== "undefined") {
+        window.localStorage.setItem("prpilot_tour_seen", "1");
+      }
+    }
+  }, [loadData]);
+
+  const handleSyncGitHub = async (repoOverride?: string) => {
+    setSyncing(true);
+    setSyncError(null);
+    try {
+      const res = await fetch("/api/github/sync", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          repository: repoOverride || data.repoConfig.repository,
+        }),
+      });
+      const json = await res.json();
+      if (!res.ok) {
+        setSyncError(json.error || "Failed to sync from GitHub");
+        return;
+      }
+      setData({
+        pullRequests: json.pullRequests || [],
+        changelogRecords: json.changelogRecords || [],
+        improvements: json.improvements || [],
+        labelCategories: json.labelCategories || [],
+        repoConfig: json.repoConfig || data.repoConfig,
+      });
+    } catch (err: unknown) {
+      setSyncError(err instanceof Error ? err.message : "Network error");
+    } finally {
+      setSyncing(false);
+    }
+  };
+
+  const totalFindingsCount = data.pullRequests.reduce((acc, pr) => acc + pr.totalFindings, 0);
 
   const handleSelectPR = (pr: PullRequest) => {
     setSelectedPR(pr);
@@ -38,81 +97,91 @@ export default function DashboardPage() {
     setActiveTab(tab);
     if (tab !== "review") {
       setSelectedPR(null);
-    } else if (!selectedPR && pullRequests.length > 0) {
-      setSelectedPR(pullRequests[0]);
+    } else if (!selectedPR && data.pullRequests.length > 0) {
+      const firstWithFindings = data.pullRequests.find((p) => p.totalFindings > 0);
+      setSelectedPR(firstWithFindings || data.pullRequests[0]);
     }
   };
 
   return (
-    <div className="min-h-screen flex" style={{ background: "var(--canvas)", color: "var(--text-primary)", fontFamily: "var(--font-body)" }}>
-      {/* Sidebar */}
-      <Sidebar
+    <div className="min-h-screen flex flex-col" style={{ background: "var(--canvas)", color: "var(--text-primary)" }}>
+      <TopNav
         activeTab={activeTab}
         onTabChange={handleTabChange}
-        prCount={pullRequests.length}
-        bugCount={totalBugs}
+        searchQuery={searchQuery}
+        onSearchChange={setSearchQuery}
+        repository={data.repoConfig.repository}
+        savedRepositories={data.repoConfig.savedRepositories || [data.repoConfig.repository]}
+        syncing={syncing}
+        onSyncGitHub={handleSyncGitHub}
+        onStartTour={() => setTourOpen(true)}
+        prCount={data.pullRequests.length}
+        bugCount={totalFindingsCount}
       />
 
-      {/* Main Content */}
-      <div className="flex-1 flex flex-col min-w-0 relative overflow-hidden">
-        {/* Subtle Ambient Glow Orbs */}
-        <div
-          className="pointer-events-none absolute -top-40 right-10 w-[550px] h-[550px] rounded-full blur-[130px] opacity-[0.09]"
-          style={{ background: "radial-gradient(circle, #6366f1 0%, #3b82f6 50%, transparent 80%)" }}
-        />
-        <div
-          className="pointer-events-none absolute top-[35%] -left-36 w-[480px] h-[480px] rounded-full blur-[140px] opacity-[0.07]"
-          style={{ background: "radial-gradient(circle, #06b6d4 0%, #818cf8 60%, transparent 80%)" }}
-        />
-
-        <Navbar
-          searchQuery={searchQuery}
-          onSearchChange={setSearchQuery}
-          totalBugs={totalBugs}
-          criticalBugs={criticalBugs}
-          totalPRs={pullRequests.length}
-        />
-
-        <main className="flex-1 px-8 py-7 max-w-7xl w-full mx-auto space-y-6">
-          {selectedPR && activeTab === "review" ? (
+      <main className="flex-1 max-w-[1400px] w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
+        {loading ? (
+          <div
+            className="rounded-3xl border p-12 text-center text-sm font-mono"
+            style={{ background: "var(--surface-0)", borderColor: "var(--border-default)", color: "var(--text-muted)" }}
+          >
+            Loading live PRPilot telemetry...
+          </div>
+        ) : activeTab === "overview" ? (
+          <BentoOverview
+            pullRequests={data.pullRequests}
+            repoConfig={data.repoConfig}
+            searchQuery={searchQuery}
+            syncing={syncing}
+            syncError={syncError}
+            onSyncGitHub={handleSyncGitHub}
+            onSelectPR={handleSelectPR}
+            onNavigate={handleTabChange}
+            onStartTour={() => setTourOpen(true)}
+          />
+        ) : activeTab === "review" ? (
+          selectedPR || data.pullRequests[0] ? (
             <CodeReviewDetail
-              pr={selectedPR}
+              pr={selectedPR || data.pullRequests[0]}
+              allPullRequests={data.pullRequests}
+              onSelectPR={(pr) => setSelectedPR(pr)}
               onBack={() => {
                 setSelectedPR(null);
                 setActiveTab("overview");
               }}
             />
-          ) : activeTab === "overview" ? (
-            <div className="space-y-4">
-              <StatsOverview pullRequests={pullRequests} />
-              <PRListTable
-                pullRequests={pullRequests}
-                onSelectPR={handleSelectPR}
-                searchQuery={searchQuery}
-              />
+          ) : (
+            <div
+              className="rounded-3xl border p-10 text-center space-y-3"
+              style={{ background: "var(--surface-0)", borderColor: "var(--border-default)" }}
+            >
+              <p className="font-display text-lg font-bold">No Pull Requests Available</p>
+              <p className="text-xs" style={{ color: "var(--text-muted)" }}>
+                Sync your GitHub repository from the top bar to inspect line-level code reviews.
+              </p>
             </div>
-          ) : activeTab === "review" ? (
-            <div className="space-y-4">
-              {pullRequests.length > 0 && (
-                <CodeReviewDetail
-                  pr={pullRequests[0]}
-                  onBack={() => setActiveTab("overview")}
-                />
-              )}
-            </div>
-          ) : activeTab === "labels" ? (
-            <LabelsManagement
-              pullRequests={pullRequests}
-              labelCategories={labelCategories}
-              onSelectPR={handleSelectPR}
-            />
-          ) : activeTab === "changelog" ? (
-            <ChangelogTimeline records={changelogRecords} />
-          ) : activeTab === "improvements" ? (
-            <FutureImprovementsPanel improvements={improvements} />
-          ) : null}
-        </main>
-      </div>
+          )
+        ) : activeTab === "labels" ? (
+          <LabelsManagement
+            pullRequests={data.pullRequests}
+            labelCategories={data.labelCategories}
+            onSelectPR={handleSelectPR}
+          />
+        ) : activeTab === "changelog" ? (
+          <ChangelogTimeline records={data.changelogRecords} />
+        ) : activeTab === "improvements" ? (
+          <FutureImprovementsPanel improvements={data.improvements} />
+        ) : activeTab === "flashcards" ? (
+          <EcosystemFlashcards />
+        ) : null}
+      </main>
+
+      <GuidedTourModal
+        open={tourOpen}
+        onClose={() => setTourOpen(false)}
+        onNavigate={handleTabChange}
+        onSyncGitHub={() => handleSyncGitHub()}
+      />
     </div>
   );
 }
