@@ -65,4 +65,4 @@ GitHub may omit a `patch` for very large or binary files. Findings for those fil
 - The GitHub Actions check itself is the status check; configure branch protection to require `PRPilot AI review` only after validating it in your repository.
 - A Gemini key and a GitHub repository are required for a live review; tests run without either.
 - `CHANGELOG.draft.md` is intentionally a draft artifact. Publishing a release and release notes remains a human action.
-- The changelog append operation requires that the protected environment approves the job and that the default branch accepts Actions commits. If branch protection blocks it, a maintainer should create the draft entry manually or adapt the workflow to open a PR.
+- The changelog append operation requires that the protected environment approves the job and that the default branch accepts Actions commits. If branch protection blocks it, a maintainer should create the draft entry manually or adapt the workflow to open a PR...
